@@ -19,28 +19,24 @@ jobs:
 
       - name: Setup Android SDK & NDK
         run: |
-          set +e
           export ANDROID_HOME=${ANDROID_HOME:-/usr/local/lib/android/sdk}
           export ANDROID_SDK_ROOT=$ANDROID_HOME
-          export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/cmdline-tools/bin:$ANDROID_HOME/platform-tools
-          yes | sdkmanager --licenses
-          sdkmanager "platforms;android-33" "build-tools;33.0.2" "cmake;3.22.1" "ndk;23.1.7779620" "ndk;25.2.9519653"
+          export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools
+          yes | sdkmanager --licenses || true
+          sdkmanager "platforms;android-33" "build-tools;33.0.2" "cmake;3.22.1" "ndk;25.2.9519653" || true
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/25.2.9519653" >> $GITHUB_ENV
           echo "ANDROID_NDK=$ANDROID_HOME/ndk/25.2.9519653" >> $GITHUB_ENV
           echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/25.2.9519653" >> $GITHUB_ENV
 
-      - name: Fix line endings and permissions
+      - name: Normalize Gradle files & Print versions
         run: |
-          sed -i 's/\r$//' gradlew || true
+          find . -maxdepth 3 -name "*.gradle" -o -name "gradlew" -o -name "*.properties" | xargs -r sed -i 's/\r$//'
           chmod +x gradlew || true
+          cat gradle/wrapper/gradle-wrapper.properties || true
+          head -n 50 build.gradle module.gradle settings.gradle || true
 
       - name: Build Module
-        run: |
-          ./gradlew :module:assembleRelease --stacktrace --info
-
-      - name: List Outputs
-        if: always()
-        run: find module/build/outputs -type f || true
+        run: ./gradlew :module:assembleRelease --stacktrace --info
 
       - name: Upload Artifact
         if: always()
